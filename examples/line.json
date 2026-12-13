@@ -1,0 +1,10 @@
+{
+  "name": "demo-sensitivity", "kind": "line", "width": "single",
+  "csv": "demo.csv", "group": "method", "x": "budget", "y": "error",
+  "xlabel": "Budget (steps)", "ylabel": "Error (a.u.)",
+  "caption": {
+    "summary": "Error decreases with training budget.",
+    "description": "The gap indicates a missing measurement at two steps.",
+    "conclusion": "Variant B has the lower observed error at three steps."
+  }
+}

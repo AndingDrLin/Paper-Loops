@@ -1,0 +1,35 @@
+{
+  "mode": "rebuttal",
+  "source": "reviews.txt",
+  "context": [
+    "paper.tex",
+    "demo.csv"
+  ],
+  "items": [
+    {
+      "id": "R1-1",
+      "group": "Reviewer 1",
+      "title": "Budget",
+      "lines": [
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "R1-2",
+      "group": "Reviewer 1",
+      "title": "Coverage",
+      "lines": [
+        [
+          2,
+          2
+        ]
+      ]
+    }
+  ],
+  "limits": {
+    "words": 55
+  }
+}

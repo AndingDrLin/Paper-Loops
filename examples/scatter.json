@@ -1,0 +1,10 @@
+{
+  "name": "demo-tradeoff", "kind": "scatter", "width": "single",
+  "csv": "demo.csv", "group": "method", "x": "time", "y": "error",
+  "xlabel": "Time (s)", "ylabel": "Error (a.u.)",
+  "caption": {
+    "summary": "The variants trade off runtime and error.",
+    "description": "Each point requires both measurements at a given budget.",
+    "conclusion": "At three steps, Variant B has both lower runtime and lower error."
+  }
+}

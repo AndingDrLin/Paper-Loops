@@ -1,0 +1,14 @@
+{
+  "name": "demo-comparison", "kind": "table", "width": "single", "csv": "demo.csv",
+  "where": {"budget": "2"},
+  "columns": [
+    {"key": "method", "label": "Method"},
+    {"key": "error", "label": "Error (a.u.)", "digits": 2, "direction": "down"},
+    {"key": "time", "label": "Time (s)", "digits": 1, "direction": "down"}
+  ],
+  "caption": {
+    "summary": "The two-step comparison has partial coverage.",
+    "description": "A dash denotes missing error data. Bold marks the lower runtime.",
+    "conclusion": "Variant B takes less time at this budget."
+  }
+}

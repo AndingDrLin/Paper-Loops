@@ -1,0 +1,14 @@
+{
+  "name": "demo-panels", "kind": "table", "width": "double", "csv": "demo.csv",
+  "panel": "method",
+  "columns": [
+    {"key": "budget", "label": "Training steps"},
+    {"key": "error", "label": "Error", "unit": "a.u.", "digits": 2, "direction": "down"},
+    {"key": "time", "label": "Runtime", "unit": "s", "digits": 1, "direction": "down"}
+  ],
+  "caption": {
+    "summary": "The two variants exhibit different error profiles.",
+    "description": "Each column group reports one synthetic variant. A dash indicates a missing measurement. Bold marks the best observed result per column.",
+    "conclusion": "Both variants reach their lowest observed error at three steps."
+  }
+}

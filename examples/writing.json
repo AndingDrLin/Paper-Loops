@@ -1,0 +1,22 @@
+{
+  "mode": "writing",
+  "format": "md",
+  "context": [
+    "demo.csv"
+  ],
+  "items": [
+    {
+      "id": "abstract",
+      "group": "Abstract",
+      "brief": "Summarize the supported comparison and the coverage caveat.",
+      "depends_on": [
+        "results"
+      ]
+    },
+    {
+      "id": "results",
+      "group": "Results",
+      "brief": "Compare the variants at the largest budget. Identify any missing observation."
+    }
+  ]
+}

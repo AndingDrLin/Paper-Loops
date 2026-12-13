@@ -1,0 +1,2 @@
+How did the two variants compare at the largest budget?
+Was error recorded for every run?

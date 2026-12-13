@@ -1,0 +1,7 @@
+method,budget,error,time
+Variant A,1,0.42,1.4
+Variant A,2,0.36,2.5
+Variant A,3,0.34,3.6
+Variant B,1,0.48,1.1
+Variant B,2,,2.0
+Variant B,3,0.31,3.1
