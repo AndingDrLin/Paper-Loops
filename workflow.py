@@ -98,7 +98,10 @@ def index_items(data, config):
 
 def style(data):
     kind = "writing" if data["mode"] == "writing" else "response"
-    return dict(instructions=(HERE / (kind + ".md")).read_text(),
+    guides = [kind + ".md", "references/editor.md"]
+    if data["format"] == "tex":
+        guides.append("references/figures.md")
+    return dict(instructions="\n\n".join((HERE / path).read_text() for path in guides),
                 preferences=data["preferences"])
 
 
@@ -131,9 +134,12 @@ When evidence is missing return id, version and blocked with the reason and poss
 Never decide for the author. Never fabricate evidence, references or measurements.
 For polish copy stage, focus and note verbatim. Preserve numbers, qualifications and citations.
 """
+    if job["stage"] == "design":
+        instructions = "Return a single complete index as JSON only. Follow instructions in the design job."
     if job["format"] == "tex" and job["stage"] == "draft":
         instructions += "\nExample artwork recipes (synthetic data):\n"
-        instructions += "\n".join(path.read_text() for path in sorted((HERE / "examples").glob("*.json")))
+        for name in ("line", "scatter", "table", "panels", "method"):
+            instructions += (HERE / "examples" / f"{name}.json").read_text() + "\n"
     with tempfile.TemporaryDirectory() as tmp:
         reply = Path(tmp) / "reply.json"
         subprocess.run(["codex", "exec", "--skip-git-repo-check", "--sandbox", "read-only",

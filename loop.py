@@ -13,6 +13,7 @@ import tempfile
 
 import artwork
 import polish
+import planning
 import document
 from workflow import digest, fields, index_items, local, require, schema, settings, style, worker
 
@@ -52,6 +53,7 @@ def state(item):
 
 def add_items(data, config, first=False):
     extra = index_items(data, config)
+    planning.validate(data, config, extra)
     for item in extra.values():
         event(item, "plan")
     current = data["items"]
@@ -61,6 +63,7 @@ def add_items(data, config, first=False):
 def init(data, args):
     require(not data, "Session already exists. Use status or select another --work.")
     config = json.loads(args.index.read_text())
+    require(config.get("stage") != "design", "Return a completed index using the design job's schema first.")
     data.update(settings(config, args.root.resolve()))
     add_items(data, config)
     print(f"Indexed {len(data['items'])} items for {data['mode']} in {args.work}")
@@ -144,6 +147,10 @@ def request(data, key, changed):
                approved={name: draft["body"] for name, draft in drafts.items()
                          if state(data["items"][name]) == "approved"},
                schema=schema(data, stage))
+    if "strategy" in data:
+        strategy = data["strategy"]
+        tests = [test for test in strategy["experiments"] if test["id"] in item["tests"]]
+        job["strategy"] = dict(strategy, experiments=tests)
     if data["format"] == "tex":
         job["artwork_owners"] = polish.owners(drafts, root, root / data["tex_dir"])
     if item["depends_on"]:
@@ -450,6 +457,20 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--work", type=Path, default=DEFAULT_WORK)
     sub = p.add_subparsers(dest="cmd", required=True)
+    design = sub.add_parser("design", help="Turn an idea or review letter into a planning job")
+    inputs = design.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--idea", help="Working idea or research direction")
+    inputs.add_argument("--source", help="Project-relative UTF-8 review file")
+    design.add_argument("--mode", choices=("writing", "response", "rebuttal"))
+    design.add_argument("--goal", default="", help="Audience, constraints and desired outcome")
+    design.add_argument("--context", action="append", default=[], help="Repeat for each project input")
+    design.add_argument("--root", type=Path, default=Path.cwd())
+    design.add_argument("--format", choices=("md", "tex"))
+    design.add_argument("--words", type=int)
+    design.add_argument("--characters", type=int)
+    design.add_argument("--auto", action="store_true", help="Return the completed index using Codex")
+    design.add_argument("--out", type=Path, help="Write a new job file (with --auto, the completed index)")
+    sub.add_parser("strategy", help="Show the global argument, outline and proposed tests as Markdown")
     setup = sub.add_parser("init")
     setup.add_argument("--index", type=Path, required=True)
     setup.add_argument("--root", type=Path, default=Path.cwd())
@@ -483,6 +504,8 @@ def main():
         "--out", type=Path, help="Destination fragment (default: stdout)")
     p.set_defaults(id=None, artwork_only=False)
     args = p.parse_args()
+    if args.cmd == "design":
+        return planning.design(args)
     args.work = args.work.resolve()
     with session(args.work) as data:
         if args.cmd == "init":
@@ -496,6 +519,9 @@ def main():
             for name, checksum in sources:
                 require(digest(Path(data["root"]) / name) == checksum,
                         f"{name}: review text changed. Restore the original or re-index in a new session.")
+        if args.cmd == "strategy":
+            print(planning.summary(data))
+            return
         if args.cmd in {"preview", "export"}:
             return output(data, args)
         if args.cmd == "add":

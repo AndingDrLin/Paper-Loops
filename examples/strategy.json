@@ -1,0 +1,30 @@
+{
+  "mode": "writing",
+  "format": "md",
+  "context": ["demo.csv"],
+  "strategy": {
+    "question": "Does B reduce the error rate under a fixed training budget?",
+    "thesis": "In this synthetic pilot, B has the lower observed error at three steps. Its advantage may depend on the budget.",
+    "argument": "Introduce the budget constraint, specify matched comparisons, show both measured pairs and the missing cell, then delimit the claim. The abstract reports the reversal.",
+    "risks": "At one step A leads. B lacks a two-step error rate. There are no replicate identifiers or uncertainty estimates. Equal steps may involve different runtimes.",
+    "experiments": [
+      {
+        "id": "E1",
+        "claim": "B reduces mean error at three training steps on the same held-out examples.",
+        "rival": "One favorable initialization accounts for the observed difference.",
+        "protocol": "Compare A and B on a frozen split at one, two and three steps with paired seeds and equal tuning budgets. Record every run including failures.",
+        "metric": "Held-out error rate, incorrect predictions divided by evaluated cases. Lower is better. Report B minus A in percentage points.",
+        "analysis": "Primary comparison at three steps. Report paired seed differences and their 95% interval over independent seed pairs, conditional on the split. Disclose failures and unmatched pairs separately.",
+        "decision": "An interval below zero supports a three-step advantage on this split. If it crosses zero, report uncertainty. A reversal favors A. Check the other budgets before any broader claim.",
+        "budget": "First recover the missing record. Use a separate pilot to estimate seed variance, then fix replication by desired precision and runtime before evaluating the primary contrast."
+      }
+    ]
+  },
+  "items": [
+    {"id":"abstract", "group":"Abstract", "brief":"Scope the finding to the observed budgets.", "depends_on":["results","discussion"]},
+    {"id":"intro", "group":"Introduction", "brief":"Motivate a comparison at a fixed training budget."},
+    {"id":"method", "group":"Evaluation", "brief":"Explain which pilot results form matched pairs and identify missing metadata."},
+    {"id":"results", "group":"Results", "brief":"Report the one-step reversal, missing cell and three-step comparison.", "depends_on":["method"], "tests":["E1"]},
+    {"id":"discussion", "group":"Discussion", "brief":"Bound the pilot finding and describe the proposed replication.", "depends_on":["results"], "tests":["E1"]}
+  ]
+}
