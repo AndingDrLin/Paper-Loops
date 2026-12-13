@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from xml.etree import ElementTree
 
 HERE = Path(__file__).resolve().parent
 
@@ -36,6 +37,57 @@ def client(root):
     for src in (HERE / "examples").iterdir():
         shutil.copy(src, root / src.name)
     return invoke, put, check
+
+
+def design(root):
+    invoke, _, check = client(root)
+    job = json.loads(invoke("design", "--idea", "Compare A and B at fixed budgets", "--context", "demo.csv"))
+    check(job["schema"]["context"] == ["demo.csv"] and job["mode"] == "writing", "Missing design input")
+    review = json.loads(invoke("design", "--source", "reviews.txt", "--mode", "rebuttal", "--words", 55))
+    lines = (root / "reviews.txt").read_text().splitlines()
+    check(list(review["review_lines"].values()) == lines and review["schema"]["limits"] == {"words": 55},
+          "Lost review source or budget")
+    config = json.loads((root / "strategy.json").read_text())
+    config["items"][0]["tests"] = ["missing"]
+    (root / "invalid.json").write_text(json.dumps(config))
+    check("unknown experiment" in invoke("init", "--index", "invalid.json", ok=False), "Dangling experiment")
+    invoke("init", "--index", "strategy.json")
+    check("E1" in invoke("strategy"), "Missing experiment in strategy")
+    job = json.loads(invoke("run"))
+    check(job["strategy"]["experiments"] == [], "Unrelated test in introduction")
+    print(f"Verified design and experiment references: {root}")
+
+
+def illustration(root):
+    invoke, put, check = client(root)
+    spec = json.loads((root / "method.json").read_text())
+    config = dict(mode="writing", format="tex", items=[
+        dict(id="method", group="Method", brief="Explain one neighborhood update.")])
+    (root / "index.json").write_text(json.dumps(config))
+    invoke("init", "--index", "index.json")
+    put(dict(id="method", version=1, question="Which features enter the mean?", options=[
+        dict(key="A", stance="Trace node 5", tradeoff="One update", check="Compare row 5 with the graph")]))
+    invoke("decide", "method", 2, "A", "--note", "Use the schematic example.")
+    draft = dict(id="method", version=3, artwork=[spec],
+                 body=r"Node 5 receives the mean of four feature vectors (Fig.~\ref{fig:neighbor-mean}).",
+                 claims=[dict(claim="Four adjacent nodes contribute.", sources=[1])],
+                 limits="One synthetic undirected graph.",
+                 evidence=[dict(path="method.json", locator="Matrix row 5", finding="Nodes 2, 4, 6 and 8.")])
+    boxes = dict(spec, parts=[dict(type="path", points=[[0, 0], [5, 0], [5, 5], [0, 5], [0, 0]])])
+    check("mechanism" in put(dict(draft, artwork=[boxes]), ok=False), "Accepted an empty outline")
+    put(draft)
+    invoke("preview")
+    source = root / "work/method/v4/neighbor-mean.drawio"
+    cells = ElementTree.parse(source).findall(".//mxCell")
+    check(any(c.get("value") == "Mean" for c in cells) and any(c.get("edge") for c in cells),
+          "Missing native diagram objects")
+    invoke("decide", "method", 4, "approve", "--note", "Verified diagram.")
+    check("neighbor-mean.tex" in invoke("export"), "Missing method figure")
+    original = source.read_text()
+    source.write_text(original.replace("Mean", "Sum"))
+    check("changed" in invoke("export", ok=False), "Lost editable source tracking")
+    source.write_text(original)
+    print(f"Verified editable method figure and source tracking: {root / 'work/preview.pdf'}")
 
 
 def response(root):
@@ -127,8 +179,13 @@ def response(root):
 
 def markdown(root, mode):
     invoke, put, check = client(root)
-    invoke("init", "--index", mode + ".json")
     writing = mode == "writing"
+    if writing:
+        index = json.loads((root / "writing.json").read_text())
+        index["strategy"] = json.loads((root / "strategy.json").read_text())["strategy"]
+        index["items"][1]["tests"] = ["E1"]
+        (root / "writing.json").write_text(json.dumps(index))
+    invoke("init", "--index", mode + ".json")
     if writing:
         check("dependencies" in invoke("run", "--id", "abstract", ok=False), "Started abstract too early")
     else:
@@ -146,6 +203,8 @@ def markdown(root, mode):
     for key, body in (sections if writing else replies).items():
         job = json.loads(invoke("run"))
         check(job["id"] == key and job["stage"] == "plan", "Incorrect work order")
+        if writing and key == "results":
+            check(job["strategy"]["experiments"][0]["id"] == "E1", "Missing matched test")
         packet = dict(id=key, version=job["version"])
         if "dependencies" in job:
             packet["dependencies"] = job["dependencies"]
@@ -201,7 +260,9 @@ if __name__ == "__main__":
     parser.add_argument("--tex", action="store_true", help="Also run the Matplotlib and pdfLaTeX example")
     args = parser.parse_args()
     root = args.out.resolve() if args.out else Path(tempfile.mkdtemp(prefix="paper-loops-"))
+    design(root / "design")
     for mode in ("writing", "rebuttal"):
         markdown(root / mode, mode)
     if args.tex:
+        illustration(root / "illustration")
         response(root / "response")
