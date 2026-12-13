@@ -1,172 +1,168 @@
 # Paper Loops
 
-[中文使用指南](README.zh-CN.md) · [Response workflow](response.md) · [Writing workflow](writing.md) · [MIT](LICENSE)
+**简体中文** · [English](README.en.md) · [适用场景](#什么时候用这个技能) · [安装](#安装) · [使用方法](#使用方法) · [命令行指南](README.zh-CN.md)
 
-Plan a study from a rough idea, turn evidence into a manuscript, or answer reviewers. Use the skill directly for a complete draft or run the local Python CLI for per-item decisions, evidence checks and version history.
+Paper Loops 是给 **Codex 和 Claude Code** 用的论文写作技能。你可以带着一句研究想法、一份实验记录、一篇初稿，或一封审稿信开始，随时请它设计实验、写正文、画方法图或起草回复。
 
-## Install for Codex and Claude Code
+## 为什么叫 Paper Loops
 
-Run from this checkout, then open a new session in your paper directory.
+写论文时，一句“我们的方法更好”常常会引出三个问题。在哪些条件下更好？什么实验能排除其他解释？**如果结果反过来，这句话该怎么改？**
+
+Paper Loops 把这三个问题带进每一轮写作。先想清楚要验证的主张，再选能区分不同解释的实验。拿到结果后，回到原始记录，决定正文能写到哪一步。审稿人提出新的解释时，就从那个问题开始下一轮。
+
+## 示例一 从一个想法到审稿回复
+
+**研究想法**　同样的训练预算下，方法 B 能否降低错误率？
+
+先看仓库自带的六次合成实验。每个方法在每个步数下各跑一次。[原始数据](examples/demo.csv)
+
+| 训练步数 | A 的错误率 | B 的错误率 | 观察结果 |
+| ---: | ---: | ---: | --- |
+| 1 | 42% | 48% | A 低 6 个百分点 |
+| 2 | 36% | 缺测 | 这一步无法比较 |
+| 3 | 34% | 31% | B 低 3 个百分点 |
+
+**实验怎么补？** 先查日志，确认 B 在第二步的记录能否恢复。要判断第三步的优势是否稳定，可以固定数据划分，用相同的一组随机种子分别运行 A 和 B，报告配对差值及其置信区间。如果“预算”指实际耗时，还需要在相同运行时间下比较。[完整实验方案](examples/strategy.json)
+
+**正文怎么写？** 写明 B 在第三步的优势，也交代第一步出现的相反结果。
+
+> At three training steps, B’s error rate was 3 percentage points lower than A’s (31% vs. 34%). At one step, B’s error rate was higher (48% vs. 42%).
+
+**审稿人追问“每次实验都记录了错误率吗？”** 原稿声称每次都有记录，表里却有一个空值。回复时，先回答最大预算下的比较，再更正原稿对记录完整性的描述。[审稿原文](examples/reviews.txt) · [投稿原句](examples/paper.tex)
+
+> At the largest budget (three steps), B had a lower error rate than A (31% vs. 34%). Our manuscript overstates coverage. We recorded error rates for five of six runs. The two-step measurement for B is missing.
+
+## 示例二 画清楚一次特征更新
+
+**给助手的要求**　以节点 5 为例，画出哪些邻居参与计算、它们对应矩阵的哪些位置，以及新特征怎么算出来。保留可编辑的文字和图形。
+
+![橙色节点 5 在邻接矩阵第 5 行选中蓝色邻居 2、4、6、8。右图中四个特征向量的均值给出更新结果。](examples/neighbor-mean.png)
+
+[PowerPoint 源文件](examples/neighbor-mean.pptx) · [draw.io 源文件](examples/neighbor-mean.drawio) · [绘图配方](examples/method.json)
+
+## 什么时候用这个技能
+
+| 你现在遇到的问题 | 提供什么 | 可以让它交付什么 |
+| --- | --- | --- |
+| 只有一个方向，算力有限 | 想法、目标、时间或显存限制 | 可检验的假设、优先做的对照、会推翻假设的结果 |
+| 实验跑完了，论文主线还不清楚 | 实验日志、CSV、文献笔记 | 论点与证据的对应关系、章节提纲、正文和摘要 |
+| 方法图难读，图表风格不一致 | 方法描述、输入样例、原始数据 | 可编辑方法图、统一配色的数据图表、简短图注 |
+| 会议 rebuttal 有字数限制 | 投稿稿件、评审意见、投稿系统限额 | 按争议重要性分配篇幅的英文短答、待核实的问题 |
+| 期刊要求逐条修订 | 决定信、审稿原文、工作稿 | 逐点 response、修改位置、原句及拟改句 |
+| 新实验改变了结论 | 已有审阅会话、更新后的结果文件 | 标出需要复核的正文、摘要和回复，保留历史版本 |
+
+## 安装
+
+使用 Python 3.10 及以上版本，支持 Linux、macOS 和 Windows 下的 WSL。技能使用当前 Codex 或 Claude Code 会话的模型。文本工作流只依赖 Python 标准库。
 
 ```sh
+git clone https://github.com/AndingDrLin/Paper-Loops.git
+cd Paper-Loops
 python3 install.py --user
 ```
 
-For one project use `python3 install.py --project /path/to/paper`. The installer copies a self-contained skill to `.agents/skills/paper-loops` and `.claude/skills/paper-loops`. Use `--host codex` or `--host claude` to select one. Re-run to update. The installer saves a changed previous installation in the host's `paper-loops-backups` directory.
+默认同时安装到两个客户端。完成后，切换到**你自己的论文目录**，打开新的 Codex 或 Claude Code 会话。
 
-Start with `$paper-loops` in Codex or `/paper-loops` in Claude Code. The current assistant handles generation. For example
+<details>
+<summary>只装一个客户端、仅在某个项目中使用，或更新技能</summary>
 
-> Given notes.md and the pilot data, propose the main argument and the cheapest experiment that could distinguish the mechanism from extra compute. Then draft the supported Results paragraphs.
-
-> Use reviews.txt and paper.tex to write a 500-word rebuttal. Budget space across reviewers, identify the strongest objection and keep a session for item-by-item review.
-
-> Illustrate the method with native PowerPoint objects. Keep the same labels and series colors across the method, plots and tables. Check the captions against results.csv.
-
-## Plan the whole argument
-
-The skill can prepare an index from scratch. For manual use, run either command from the paper project with real inputs.
+从仓库根目录按需选择一条命令。项目路径需指向已有目录。
 
 ```sh
-loop=/path/to/paper-loops/loop.py
-python3 "$loop" design --idea "Reduce error at equal cost" --context results.csv --out job.json
-python3 "$loop" design --mode rebuttal --source reviews.txt --context paper.tex --words 500 --out review-job.json
+python3 install.py --user --host codex
+python3 install.py --user --host claude
+python3 install.py --project /path/to/paper
 ```
 
-Ask a file-aware assistant to complete the job's schema as `index.json`. With a signed-in Codex CLI use `--auto --out index.json` in place of the output option to generate the completed index directly. Use `--goal` for constraints and repeat `--context` for source files. Design defaults to Markdown. Choose `--format tex` for attached artwork or `--mode response` for a journal letter.
+Codex 和 Claude Code 分别从 `.agents/skills/paper-loops` 和 `.claude/skills/paper-loops` 加载技能。更新仓库后，重跑原安装命令即可。安装器会将有差异的旧版本备份到对应客户端目录下的 `paper-loops-backups`。
+
+</details>
+
+<details>
+<summary>绘图、PowerPoint 和 LaTeX 预览依赖</summary>
+
+绘制方法图和数据图需要 Matplotlib，导出 PowerPoint 还需要 python-pptx。
 
 ```sh
-python3 "$loop" init --index index.json
-python3 "$loop" strategy
-python3 "$loop" run
+python3 -m pip install "matplotlib>=3.6" "python-pptx>=1.0"
 ```
 
-The [design example](examples/strategy.json) links each proposed experiment to sections through `tests`. The CLI validates these links and includes the relevant tests in each job. The [planning guide](planning.md) covers alternatives, matched protocols, established endpoints, uncertainty, budgets and how conflicting outcomes change the claim. Verify results against primary records before drafting.
+在仓库根目录运行以下命令，可以在 `figures/` 中得到上面示例的 `.drawio`、`.pptx`、`.pdf`、`.png` 和 `.tex` 文件。
 
-The [paper study](references/papers.md) draws on 23 examples from seven CCF-A AI conferences in 2025–2026. It includes reported nominations, official award distinctions and a dated OpenAlex snapshot. The [editor guide](references/editor.md) turns those patterns into writing decisions. See also the [tool comparison in Chinese](references/tools.md).
+```sh
+python3 artwork.py examples/method.json --pptx --out figures
+```
 
-## Versioned workflows
+编译 TeX 预览还需 pdfLaTeX 及 amsmath、amssymb、booktabs、graphicx、xcolor、colortbl 和 geometry 宏包。[图表与图注指南](references/figures.md)
 
-| Workflow | Index | Output |
-| --- | --- | --- |
-| Respond to reviews | [response](examples/response.json) | Point-by-point letter with original comments, replies and optional revised passages |
-| Respond under a limit | [rebuttal](examples/rebuttal.json) | Compact answers grouped by reviewer, with an optional word or character budget |
-| Write a paper | [writing](examples/writing.json) | Sections in outline order, with a private claim-to-evidence record and tracked dependencies |
+</details>
 
-## Try the offline demos
+## 使用方法
 
-In the synthetic [demo.csv](examples/demo.csv), budget counts training steps, error is the fraction of incorrect predictions and time is runtime in seconds. Each row represents one observation per method and budget. A blank indicates a missing measurement.
+在 **Codex** 输入 `$paper-loops`，在 **Claude Code** 输入 `/paper-loops`。后面直接写你的问题、可读取的文件、希望收到的成果和限制。只有想法时，可以直接从第一条开始。
 
-Python 3.10+ on Linux, macOS or WSL. The Markdown workflows use the standard library. Run the following from this repository.
+### 只有想法，先定实验
+
+```text
+$paper-loops 我想用稀疏注意力降低长上下文推理耗时，只有一张 GPU。
+请设计一组最小对照，区分算法带来的收益和算子实现带来的收益。
+列出要记录的指标、先跑哪一组，以及什么结果会让我修改论文主张。
+```
+
+### 已有数据，直接写正文
+
+```text
+/paper-loops 阅读 paper.tex、results.csv 和 notes.md。
+先写英文 Results，再根据结果重写 Abstract，沿用稿件中的术语。
+把每个关键数字对应的 CSV 行和还缺证据的说法单独列给我，用中文解释。
+```
+
+### 准备投稿，统一方法图和数据图
+
+```text
+$paper-loops 读 method.tex 和 results.csv。选一个样例，画出输入、关键操作和输出之间的对应关系。
+交付可编辑的 PPTX 和论文用 PDF。用同一套颜色画各方法的错误率曲线，缺测处留空。
+每张图写一句英文结论，再解释必要的符号和实验条件。
+```
+
+### 收到审稿意见，准备限字回复
+
+```text
+$paper-loops 阅读 reviews.txt 和 paper.tex，写一份含标题不超过 500 词的英文 rebuttal。
+优先回应可能改变审稿结论的问题，逐条检查有没有遗漏。
+把建议补做的实验单独列出，标明每项实验能回答哪个问题。
+```
+
+### 期刊返修，逐条把关
+
+```text
+/paper-loops 根据 decision.txt 和 manuscript.tex 建立逐条审阅会话。
+先给出整封 response 的思路，再从编辑的第一条意见开始。
+等我选定策略后，给出英文回复、证据位置和正文修改前后的对照。
+```
+
+**想一次拿到完整草稿**，在请求里写明交付文件和语言即可。**想逐条决定怎么改**，请助手建立审阅会话。进度保存在论文目录的 `.paper-loops/`，下次可以说“继续上次的审阅，先检查哪些证据变了”。[审阅与导出命令](README.zh-CN.md)
+
+## 用示例试跑
+
+想先体验一次，可以在本仓库打开助手，用下面的请求复现第一个例子。Claude Code 用户把开头换成 `/paper-loops`。
+
+```text
+$paper-loops 读取 examples/demo.csv、examples/paper.tex 和 examples/reviews.txt。
+以 budget 为训练步数，error 为错误率。核对原稿，写一份不超过 55 词的英文 rebuttal。
+用中文单独说明哪些记录支持回复、还需要补做什么实验。
+```
+
+也可以从仓库根目录运行离线演示。脚本使用合成数据和预设的作者决定，验证规划、写作和短答流程，并打印临时目录中的成稿路径。
 
 ```sh
 python3 demo.py
 ```
 
-This exercises planning, writing and rebuttal in temporary projects, including a budget overrun, a changed review, an invalid source number and a results edit that invalidates an approved abstract. The script simulates author decisions for these examples.
+装好绘图和 TeX 依赖后，运行 `python3 demo.py --tex` 可一并检查方法图、数据图表和回复信 PDF。
 
-For the illustrated revision letter, install Matplotlib 3.6+ and a TeX distribution with pdfLaTeX, amsmath, amssymb, booktabs, graphicx, xcolor, colortbl and geometry. The optional run also tests anchored edits, evidence drift, table polishing and PDF compilation.
+## 参考资料
 
-```sh
-python3 -m pip install "matplotlib>=3.6"
-python3 demo.py --tex
-```
-
-## Start your own project
-
-Keep private materials and sessions in your paper directory. Copy one example index, replace its inputs, then run the CLI from that directory. Set `loop` to the location of this checkout.
-
-```sh
-loop=/path/to/paper-loops/loop.py
-python3 "$loop" init --index writing.json
-python3 "$loop" align "Use English prose. Explain strategy options in Chinese."
-python3 "$loop" status
-python3 "$loop" run
-```
-
-`init` reads the index once. Project paths are relative to `--root` (default current directory). The session lives in `.paper-loops/` under the working directory. Use `python3 "$loop" --work .paper-loops/round2 init --index response.json` for another round and pass the same `--work` before every subcommand in it. Keep sessions, job packets, notes and source data out of public repositories.
-
-### Work with an assistant
-
-Give a file-aware assistant the applicable workflow and ask it to run the CLI, inspect the sources and submit a strategy for the first eligible item. Example request:
-
-> Read writing.md. Use my outline and local evidence to prepare the first strategy card. Present the options to me. Record my choice verbatim, then draft that section and show the claims, sources, caveats and prose for review.
-
-`run` prints a JSON job at plan or draft, and the current card at choose or review. Select an item with `run --id results`. Return a JSON object with `id`, `version`, any `dependencies` copied exactly, and the requested `schema` fields. Save it as `packet.json` and use `submit`. At an evidence gap, submit `id`, `version` and a nonempty `blocked` reason. The optional `run --auto` and `polish ID --auto` use a signed-in Codex CLI in read-only mode to generate and submit one packet. The model receives the job and can read project files. Decisions belong to the author.
-
-The following example uses the [writing index](examples/writing.json) and its [synthetic CSV](examples/demo.csv). From a fresh session, save this strategy as `packet.json`.
-
-```json
-{
-  "id": "results", "version": 1,
-  "question": "Which budgets support a paired comparison?",
-  "options": [{
-    "key": "A", "stance": "Compare at three steps and disclose the gap.",
-    "tradeoff": "The comparison is local to the largest budget.",
-    "check": "Verify the two three-step rows and the blank two-step value."
-  }]
-}
-```
-
-```sh
-python3 "$loop" submit packet.json
-python3 "$loop" decide results 2 A --note "Keep the comparison local."
-python3 "$loop" run
-```
-
-Replace `packet.json` with the draft below.
-
-```json
-{
-  "id": "results", "version": 3,
-  "body": "At three steps, error was 0.31 for B and 0.34 for A. B lacks a two-step measurement.",
-  "limits": "One incomplete budget and two synthetic variants.",
-  "evidence": [{
-    "path": "demo.csv", "locator": "budgets 2 and 3",
-    "finding": "B has no two-step error. At three steps the errors are 0.34 for A and 0.31 for B."
-  }],
-  "claims": [{"claim": "B has lower observed error at three steps.", "sources": [1]}]
-}
-```
-
-```sh
-python3 "$loop" submit packet.json
-python3 "$loop" preview --id results
-python3 "$loop" decide results 4 approve --note "Checked both rows and the gap."
-python3 "$loop" run
-```
-
-The next job is the abstract. Complete its cycle with the dependency versions in its job. Use the actual version shown on every card. Once all items are current and approved, run `python3 "$loop" export --out manuscript.md`.
-
-## Index and review rules
-
-- Set `mode` to `response`, `rebuttal` or `writing`. Set `format` to `md` or `tex`. Rebuttals default to Markdown, the others to TeX. `context` lists project files or directories for the assistant. Use `align` for terminology, author preferences and project instructions. `style` shows the active guide.
-- For reviews, `source` is a UTF-8 text file. Each item's `lines` lists inclusive, one-based spans. Use multiple spans to include a parent question. The session pins the source SHA-256 at initialization. Supply `sha256` to verify the index up front. Use `add --index editor.json --first` for a supplementary group in the same mode.
-- For writing, specify a `brief` per item. Map claims to one-based evidence indices. Use `group` for a section heading and optional `title` for a subsection. On review items `title` defaults to the ID. Set it to an empty string to omit the subheading.
-- Use `depends_on` for prerequisites in either workflow. The scheduler follows dependencies, while export follows index order. When a prerequisite is revised, `status` flags dependent drafts, `export` blocks and `run` reopens affected work. Re-run after a reopening notice.
-- Each draft needs `body`, `limits` and at least one evidence entry. Files are hashed in full. For local textual evidence use an exact `excerpt`, required for files also targeted by edits. In response mode supply `changes`, using `[]` for a pure reply. Each edit needs `path`, `location`, unique `before` and proposed `after`. Apply approved edits in the manuscript before export. An optional `manuscript_quote` has the same `location` and a verbatim `excerpt` from `after`.
-- `decide ID VERSION revise-plan --note "..."` reopens strategy. Use `revise-draft` after selecting a strategy to change the draft or resolve a block. `history ID` shows the audit trail. `polish ID --focus writing --note "..."` prepares a focused edit. For TeX, `artwork` and `both` are available too. Submit the requested fields including `stage`, `focus` and `note`. Each edit returns to review.
-- `preview` assembles pending review and approved items. `export` requires current approvals, integrated edits and compliance with optional `limits` such as `{"words": 500, "characters": 3000}`. Counts use whitespace-separated tokens and Unicode code points in the assembled source including headings and markup. Verify the final count at the venue. The author checks scientific support, attribution and meaning.
-
-## TeX and artwork
-
-![One graph neighborhood, its matrix row and the corresponding feature update](examples/neighbor-mean.png)
-
-[PowerPoint](examples/neighbor-mean.pptx) · [draw.io](examples/neighbor-mean.drawio) · [Method recipe](examples/method.json) · [Figure guide](references/figures.md)
-
-```sh
-python3 -m pip install "matplotlib>=3.6" "python-pptx>=1.0"
-python3 artwork.py examples/method.json --pptx --out figures
-```
-
-Method recipes show the mechanism with local images, spatial samples, trajectories and matrices. They emit editable draw.io objects plus PDF, PNG and TeX. PowerPoint export is optional and uses python-pptx. In a TeX draft set `"pptx": true` inside the method recipe to include it in source tracking. Use `series_order` to lock group colors and markers across plots and `lower` and `upper` for measured interval endpoints. Captions accept free text or a summary and description with an optional conclusion.
-
-Export a body fragment with `export --out body.tex`. Compile from `tex_dir` (default project root). Use `\input{body.tex}` in the main file. Generated figures and tables reference versioned files in the session. Keep these paths available when compiling. For custom PDF previews, set `template` to a trusted project-relative TeX document containing one `%PAPER_LOOPS_BODY%` marker. A traditional `\bibliography{...}` triggers BibTeX. The default preview uses the article class. Inspect TeX before compiling. For other engines compile the exported fragment in the venue project.
-
-Use a recipe object in a TeX draft's `artwork` array, or render it separately. Examples cover a [line plot](examples/line.json), [scatter plot](examples/scatter.json), [table](examples/table.json) and [panels](examples/panels.json). CSV paths in jobs are relative to the project root. Standalone recipes use their own directory by default.
-
-```sh
-python3 artwork.py examples/table.json --out /tmp/paper-table
-python3 artwork.py examples/line.json --out /tmp/paper-plot
-```
-
-Use `\ref{fig:name}` or `\ref{tab:name}`. Attach a shared display once and reference its label elsewhere. Use `preview --id ID --artwork-only` for isolated inspection. Explicit missing values create gaps or dashes. Numeric ranking respects direction, panel and displayed precision. The [full demo](demo.py) shows the complete packet sequence.
+- **研究设计**　从 2025–2026 年七个 CCF-A 人工智能会议的 23 篇论文中，按问题查找对照设计、图表和证据边界。[论文案例与来源](references/papers.md) · [实验设计指南](planning.md)
+- **写作与回复**　检查论点、出处、限制和审稿问题的覆盖情况。[编辑指南](references/editor.md) · [论文写作](writing.md) · [审稿回复](response.md)
+- **项目资料**　[技能说明](SKILL.md) · [同类工具调研](references/tools.md) · [MIT 许可证](LICENSE)

@@ -1,30 +1,10 @@
-# Paper Loops 中文指南
+# Paper Loops 中文命令行指南
 
-[English](README.md) · [逐点回复流程](response.md) · [论文写作流程](writing.md) · [MIT 许可证](LICENSE)
+[中文首页](README.md) · [English](README.en.md) · [论文写作流程](writing.md) · [逐点回复流程](response.md)
 
-从一句研究想法、已有稿件或审稿原文开始。助手负责设计可检验的实验、串联证据、写作和出图。需要逐项把关时，CLI 保存作者裁决、证据和版本历史。
+这份指南适合希望手动运行命令、接入其他助手或检查每轮版本的作者。使用 Codex 或 Claude Code 时，可以直接让技能代为操作。[安装和调用技能](README.md#安装)
 
-## 直接在 Codex 或 Claude Code 里用
-
-在仓库根目录运行一次，随后在论文目录启动新会话。
-
-```sh
-python3 install.py --user
-```
-
-只装进某篇论文的目录可以用 `python3 install.py --project /path/to/paper`。默认同时安装到 `.agents/skills/paper-loops` 和 `.claude/skills/paper-loops`。可加 `--host codex` 或 `--host claude`。更新时重跑原命令，有改动的旧版本移入相应宿主目录下的 `paper-loops-backups`。技能复用当前会话的模型。文字工单和 Markdown 导出只需 Python 3.10+，支持 Linux、macOS 和 WSL。
-
-在 Codex 输入 `$paper-loops`，在 Claude Code 输入 `/paper-loops`，再接自然语言需求。例如
-
-> 我想让稀疏注意力在长上下文下更省时，只有一张卡。根据 notes.md 和已有日志给我论文主线、最小对照实验、预算和什么结果会推翻主张。
-
-> 读 paper.tex、results.csv 和引用笔记。按领域主席的标准检查论证，为 Results 和 Abstract 写英文候选稿。用中文单列缺证据的结论。
-
-> 读 reviews.txt 和投稿稿件。设计 500 词 rebuttal 的篇幅分配，写出全文，标出需要补的实验。保留逐点审阅会话。
-
-> 用期刊 response 模式逐条回应编辑和审稿人，给出证据位置、拟修改原句和新句。再为方法绘制可编辑 PPTX，按同一配色重画误差曲线。
-
-用户可以直接要成稿，也可以进入逐条审阅。下方索引由助手生成，或使用已有文件启动。
+## 选择工作流
 
 | 用途 | 起步文件 | 交付内容 |
 | --- | --- | --- |
@@ -56,9 +36,7 @@ python3 "$loop" run
 
 ## 方法图与图表
 
-![图中橙色节点对应矩阵第 5 行，蓝色邻居决定特征空间中的均值](examples/neighbor-mean.png)
-
-下载可编辑示例 [PowerPoint](examples/neighbor-mean.pptx) · [draw.io](examples/neighbor-mean.drawio) · [绘图配方](examples/method.json)
+从仓库根目录运行以下命令。[预览与可编辑源文件](README.md#示例二-画清楚一次特征更新)
 
 ```sh
 python3 -m pip install "matplotlib>=3.6" "python-pptx>=1.0"
@@ -67,17 +45,17 @@ python3 artwork.py examples/line.json --out figures
 python3 artwork.py examples/panels.json --out figures
 ```
 
-方法图默认生成 draw.io、PDF、PNG 和 TeX，加 `--pptx` 同时生成 PowerPoint，只有这一步需要 python-pptx。用真实图像、采样点、轨迹或矩阵展示机制，禁止纯矩形箭头流程图。图表共享配色，指定 `series_order` 可固定跨图顺序。用 `lower`、`upper` 指定已有区间端点列。caption 保留主要发现和必要读图信息。[绘图与图注规范](references/figures.md)
+方法图默认生成 `.drawio`、PDF、PNG 和 TeX，加 `--pptx` 同时生成 PowerPoint，只有这一步需要 python-pptx。用真实图像、采样点、轨迹或矩阵展示机制，禁止纯矩形箭头流程图。图表共享配色，指定 `series_order` 可固定跨图顺序。用 `lower`、`upper` 指定已有区间端点列。caption 保留主要发现和必要读图信息。[绘图与图注规范](references/figures.md)
 
 ## 本地试跑
 
 示例数据 [demo.csv](examples/demo.csv) 中，budget 是训练步数，error 是预测错误数占评估样本的比例，time 是运行秒数。每一行代表一个方法在某个预算下的一次合成观测，空值表示缺测。
 
-在本仓库运行 `python3 demo.py`，用标准库试跑规划、写作和短答，程序打印临时目录里的成稿路径。加 `--tex` 可以同时试跑方法图、数据图表、改稿核对、精修和回复信 PDF 编译，需要 Matplotlib 3.6 及以上和 pdfLaTeX，依赖见[英文说明](README.md)。
+在本仓库运行 `python3 demo.py`，用标准库试跑规划、写作和短答，程序打印临时目录里的成稿路径。加 `--tex` 可以同时试跑方法图、数据图表、改稿核对、精修和回复信 PDF 编译，需要 Matplotlib 3.6 及以上和 pdfLaTeX，依赖见[英文说明](README.en.md#try-the-offline-demos)。
 
 ## 用在自己的论文上
 
-把对应的 JSON 索引复制到论文目录，换成自己的文件、意见或提纲。索引在初始化时读入。以下命令从论文目录执行，把第一行改为工具实际位置。
+已有会话可直接运行 `status` 和 `run`。手动建新会话时，把对应的 JSON 索引复制到论文目录，换成自己的文件、意见或提纲。索引在初始化时读入。以下命令从论文目录执行，把第一行改为工具实际位置。
 
 ```sh
 loop=/path/to/paper-loops/loop.py
@@ -93,11 +71,11 @@ python3 "$loop" run
 
 把工具目录和论文目录告诉能访问本地文件的助手，按需要使用下面任一段指令。
 
-> 阅读 response.md。根据决定信和投稿稿件整理逐条索引，保留子问题的父问题，核对有无遗漏。按期刊 response 模式运行，从第一条开始，只给我策略卡。等我选择后再起草，给出英文答复、证据位置、反例、改稿前后和预览。按我的原话记录决定。
+> 阅读 `response.md`。根据决定信和投稿稿件整理逐条索引，保留子问题的父问题，核对有无遗漏。按期刊 response 模式运行，从第一条开始，只给我策略卡。等我选择后再起草，给出英文答复、证据位置、反例、改稿前后和预览。按我的原话记录决定。
 
-> 阅读 response.md，按 rebuttal 模式处理评审意见。按投稿系统限额分配各条篇幅，优先解决影响判断的疑问。每条先给我策略，再按我的选择起草。最后一起核对全文长度和证据。
+> 阅读 `response.md`，按 rebuttal 模式处理评审意见。按投稿系统限额分配各条篇幅，优先解决影响判断的疑问。每条先给我策略，再按我的选择起草。最后一起核对全文长度和证据。
 
-> 阅读 writing.md。根据研究问题、现有数据和文献笔记，先和我确定主张、章节提纲和依赖。按 writing 模式从证据最完整的部分开始，每节先给论证方案，再交英文草稿、论点与证据的对应关系、限制和反例。最后写摘要，通读全文核对术语、数字和结论。
+> 阅读 `writing.md`。根据研究问题、现有数据和文献笔记，先和我确定主张、章节提纲和依赖。按 writing 模式从证据最完整的部分开始，每节先给论证方案，再交英文草稿、论点与证据的对应关系、限制和反例。最后写摘要，通读全文核对术语、数字和结论。
 
 ### 如何推进一轮
 
@@ -113,4 +91,4 @@ python3 "$loop" run
 - 回复索引以 UTF-8 原信为 `source`。`lines` 是从 1 开始、包含两端的行号区间，例如 `[[5,6],[9,9]]`。初始化时锁定原信 SHA-256。补充编辑意见可用 `add --index editor.json --first` 插到前面。
 - 写作索引按阅读顺序列出各 `id`、章节名 `group` 和写作目标 `brief`。`title` 可指定小节标题。`depends_on` 声明前置条目，比如摘要依赖结果。修改上游后，下游旧稿需要复核。写作草稿的 `claims[].sources` 用从 1 开始的序号对应 `evidence`。
 - 草稿提供 `body`、`limits` 和证据数组 `evidence`。每项记录 `path`、`locator` 和 `finding`，默认校验整个文件。局部文本可给逐字 `excerpt`。期刊回复用 `changes` 登记 `path/location/before/after`，原文锚点须唯一。纯回复可填空数组。改稿文件作为证据时需要摘录。先在工作稿合入作者批准的修改，再导出。
-- 完整工单示例见 [README](README.md)，可执行示例见 [demo.py](demo.py)。程序检查文件、锚点、版本和证据编号，作者负责核实证据是否支持论断。
+- 完整工单示例见[英文指南](README.en.md#work-with-an-assistant)，可执行示例见 [demo.py](demo.py)。程序检查文件、锚点、版本和证据编号，作者负责核实证据是否支持论断。
