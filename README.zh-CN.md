@@ -2,7 +2,29 @@
 
 [English](README.md) · [逐点回复流程](response.md) · [论文写作流程](writing.md) · [MIT 许可证](LICENSE)
 
-两个循环共用一套命令。每次处理一条意见或一个章节，先由作者选策略，再看证据和草稿，作者可以批准、退回或指定精修范围。每次裁决都有版本号和理由。
+从一句研究想法、已有稿件或审稿原文开始。助手负责设计可检验的实验、串联证据、写作和出图。需要逐项把关时，CLI 保存作者裁决、证据和版本历史。
+
+## 直接在 Codex 或 Claude Code 里用
+
+在仓库根目录运行一次，随后在论文目录启动新会话。
+
+```sh
+python3 install.py --user
+```
+
+只装进某篇论文的目录可以用 `python3 install.py --project /path/to/paper`。默认同时安装到 `.agents/skills/paper-loops` 和 `.claude/skills/paper-loops`。可加 `--host codex` 或 `--host claude`。更新时重跑原命令，有改动的旧版本移入相应宿主目录下的 `paper-loops-backups`。技能复用当前会话的模型。文字工单和 Markdown 导出只需 Python 3.10+，支持 Linux、macOS 和 WSL。
+
+在 Codex 输入 `$paper-loops`，在 Claude Code 输入 `/paper-loops`，再接自然语言需求。例如
+
+> 我想让稀疏注意力在长上下文下更省时，只有一张卡。根据 notes.md 和已有日志给我论文主线、最小对照实验、预算和什么结果会推翻主张。
+
+> 读 paper.tex、results.csv 和引用笔记。按领域主席的标准检查论证，为 Results 和 Abstract 写英文候选稿。用中文单列缺证据的结论。
+
+> 读 reviews.txt 和投稿稿件。设计 500 词 rebuttal 的篇幅分配，写出全文，标出需要补的实验。保留逐点审阅会话。
+
+> 用期刊 response 模式逐条回应编辑和审稿人，给出证据位置、拟修改原句和新句。再为方法绘制可编辑 PPTX，按同一配色重画误差曲线。
+
+用户可以直接要成稿，也可以进入逐条审阅。下方索引由助手生成，或使用已有文件启动。
 
 | 用途 | 起步文件 | 交付内容 |
 | --- | --- | --- |
@@ -10,9 +32,48 @@
 | 会议 rebuttal | [rebuttal.json](examples/rebuttal.json) | 按审稿人组织短答，可设置整篇词数或字符上限 |
 | 论文写作 | [writing.json](examples/writing.json) | 按提纲顺序汇编正文，内部记录论点、证据和章节依赖 |
 
+## 从构思到实验方案
+
+助手把研究问题、工作假设、全篇论证、反例和实验写入 [strategy 索引](examples/strategy.json)。每项实验写清替代解释、对照、数据划分、常用指标、统计单位、不确定性、停止条件和结果反转时如何修改论断。章节或审稿意见用 `tests` 引用相应实验。计划只用于指导验证，撰写结果时另查真实记录。
+
+在命令行也能单独生成规划工单。下面任选一种输入，从论文目录运行。
+
+```sh
+loop=/path/to/paper-loops/loop.py
+python3 "$loop" design --idea "同预算下减少误差" --context results.csv --out job.json
+python3 "$loop" design --source reviews.txt --mode rebuttal --words 500 --context paper.tex --out review-job.json
+```
+
+将工单交给能读文件的助手，按 `schema` 返回填好的 `index.json`。已登录 Codex CLI 时，可在上述命令中改用 `--auto --out index.json` 直接生成索引。默认 Markdown，使用 `--format tex` 可在工单中附图。期刊回复使用 `--mode response`。用 `--goal` 描述刊会、语言、算力和时间约束。
+
+```sh
+python3 "$loop" init --index index.json
+python3 "$loop" strategy
+python3 "$loop" run
+```
+
+规划参考按 2026 年 CCF 第七版人工智能 A 类名单回看 2025 年以来的主会论文。23 篇案例覆盖 7 个会议，含研究团队公布的 5 篇提名或候选，以及 8 篇单条 OpenAlex 记录被引至少 500 次的论文。样本之间有重叠。选取口径、会议公告、图表定位和引用快照见[论文案例](references/papers.md)。另见[同类工具调研](references/tools.md)和[编辑指南](references/editor.md)。
+
+## 方法图与图表
+
+![图中橙色节点对应矩阵第 5 行，蓝色邻居决定特征空间中的均值](examples/neighbor-mean.png)
+
+下载可编辑示例 [PowerPoint](examples/neighbor-mean.pptx) · [draw.io](examples/neighbor-mean.drawio) · [绘图配方](examples/method.json)
+
+```sh
+python3 -m pip install "matplotlib>=3.6" "python-pptx>=1.0"
+python3 artwork.py examples/method.json --pptx --out figures
+python3 artwork.py examples/line.json --out figures
+python3 artwork.py examples/panels.json --out figures
+```
+
+方法图默认生成 draw.io、PDF、PNG 和 TeX，加 `--pptx` 同时生成 PowerPoint，只有这一步需要 python-pptx。用真实图像、采样点、轨迹或矩阵展示机制，禁止纯矩形箭头流程图。图表共享配色，指定 `series_order` 可固定跨图顺序。用 `lower`、`upper` 指定已有区间端点列。caption 保留主要发现和必要读图信息。[绘图与图注规范](references/figures.md)
+
 ## 本地试跑
 
-Linux、macOS 或 WSL，Python 3.10 及以上。在本仓库运行 `python3 demo.py`，用标准库完成写作和短答两套合成案例。程序打印临时目录里的成稿路径。加 `--tex` 可以同时试跑图表生成、改稿核对、精修和回复信 PDF 编译，需要 Matplotlib 3.6 及以上和 pdfLaTeX，依赖见[英文说明](README.md)。
+示例数据 [demo.csv](examples/demo.csv) 中，budget 是训练步数，error 是预测错误数占评估样本的比例，time 是运行秒数。每一行代表一个方法在某个预算下的一次合成观测，空值表示缺测。
+
+在本仓库运行 `python3 demo.py`，用标准库试跑规划、写作和短答，程序打印临时目录里的成稿路径。加 `--tex` 可以同时试跑方法图、数据图表、改稿核对、精修和回复信 PDF 编译，需要 Matplotlib 3.6 及以上和 pdfLaTeX，依赖见[英文说明](README.md)。
 
 ## 用在自己的论文上
 

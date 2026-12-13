@@ -2,7 +2,49 @@
 
 [中文使用指南](README.zh-CN.md) · [Response workflow](response.md) · [Writing workflow](writing.md) · [MIT](LICENSE)
 
-A local Python CLI for authors and their writing assistants. Each item has a strategy decision, a draft with evidence, a review decision and a version history. The two workflows share the same commands.
+Plan a study from a rough idea, turn evidence into a manuscript, or answer reviewers. Use the skill directly for a complete draft or run the local Python CLI for per-item decisions, evidence checks and version history.
+
+## Install for Codex and Claude Code
+
+Run from this checkout, then open a new session in your paper directory.
+
+```sh
+python3 install.py --user
+```
+
+For one project use `python3 install.py --project /path/to/paper`. The installer copies a self-contained skill to `.agents/skills/paper-loops` and `.claude/skills/paper-loops`. Use `--host codex` or `--host claude` to select one. Re-run to update. The installer saves a changed previous installation in the host's `paper-loops-backups` directory.
+
+Start with `$paper-loops` in Codex or `/paper-loops` in Claude Code. The current assistant handles generation. For example
+
+> Given notes.md and the pilot data, propose the main argument and the cheapest experiment that could distinguish the mechanism from extra compute. Then draft the supported Results paragraphs.
+
+> Use reviews.txt and paper.tex to write a 500-word rebuttal. Budget space across reviewers, identify the strongest objection and keep a session for item-by-item review.
+
+> Illustrate the method with native PowerPoint objects. Keep the same labels and series colors across the method, plots and tables. Check the captions against results.csv.
+
+## Plan the whole argument
+
+The skill can prepare an index from scratch. For manual use, run either command from the paper project with real inputs.
+
+```sh
+loop=/path/to/paper-loops/loop.py
+python3 "$loop" design --idea "Reduce error at equal cost" --context results.csv --out job.json
+python3 "$loop" design --mode rebuttal --source reviews.txt --context paper.tex --words 500 --out review-job.json
+```
+
+Ask a file-aware assistant to complete the job's schema as `index.json`. With a signed-in Codex CLI use `--auto --out index.json` in place of the output option to generate the completed index directly. Use `--goal` for constraints and repeat `--context` for source files. Design defaults to Markdown. Choose `--format tex` for attached artwork or `--mode response` for a journal letter.
+
+```sh
+python3 "$loop" init --index index.json
+python3 "$loop" strategy
+python3 "$loop" run
+```
+
+The [design example](examples/strategy.json) links each proposed experiment to sections through `tests`. The CLI validates these links and includes the relevant tests in each job. The [planning guide](planning.md) covers alternatives, matched protocols, established endpoints, uncertainty, budgets and how conflicting outcomes change the claim. Verify results against primary records before drafting.
+
+The [paper study](references/papers.md) draws on 23 examples from seven CCF-A AI conferences in 2025–2026. It includes reported nominations, official award distinctions and a dated OpenAlex snapshot. The [editor guide](references/editor.md) turns those patterns into writing decisions. See also the [tool comparison in Chinese](references/tools.md).
+
+## Versioned workflows
 
 | Workflow | Index | Output |
 | --- | --- | --- |
@@ -12,13 +54,15 @@ A local Python CLI for authors and their writing assistants. Each item has a str
 
 ## Try the offline demos
 
+In the synthetic [demo.csv](examples/demo.csv), budget counts training steps, error is the fraction of incorrect predictions and time is runtime in seconds. Each row represents one observation per method and budget. A blank indicates a missing measurement.
+
 Python 3.10+ on Linux, macOS or WSL. The Markdown workflows use the standard library. Run the following from this repository.
 
 ```sh
 python3 demo.py
 ```
 
-This creates two synthetic projects in a new temporary directory. It exercises real CLI calls, including a budget overrun, a changed review, an invalid source number and a results edit that invalidates an approved abstract. The script simulates author decisions for these examples.
+This exercises planning, writing and rebuttal in temporary projects, including a budget overrun, a changed review, an invalid source number and a results edit that invalidates an approved abstract. The script simulates author decisions for these examples.
 
 For the illustrated revision letter, install Matplotlib 3.6+ and a TeX distribution with pdfLaTeX, amsmath, amssymb, booktabs, graphicx, xcolor, colortbl and geometry. The optional run also tests anchored edits, evidence drift, table polishing and PDF compilation.
 
@@ -104,6 +148,17 @@ The next job is the abstract. Complete its cycle with the dependency versions in
 - `preview` assembles pending review and approved items. `export` requires current approvals, integrated edits and compliance with optional `limits` such as `{"words": 500, "characters": 3000}`. Counts use whitespace-separated tokens and Unicode code points in the assembled source including headings and markup. Verify the final count at the venue. The author checks scientific support, attribution and meaning.
 
 ## TeX and artwork
+
+![One graph neighborhood, its matrix row and the corresponding feature update](examples/neighbor-mean.png)
+
+[PowerPoint](examples/neighbor-mean.pptx) · [draw.io](examples/neighbor-mean.drawio) · [Method recipe](examples/method.json) · [Figure guide](references/figures.md)
+
+```sh
+python3 -m pip install "matplotlib>=3.6" "python-pptx>=1.0"
+python3 artwork.py examples/method.json --pptx --out figures
+```
+
+Method recipes show the mechanism with local images, spatial samples, trajectories and matrices. They emit editable draw.io objects plus PDF, PNG and TeX. PowerPoint export is optional and uses python-pptx. In a TeX draft set `"pptx": true` inside the method recipe to include it in source tracking. Use `series_order` to lock group colors and markers across plots and `lower` and `upper` for measured interval endpoints. Captions accept free text or a summary and description with an optional conclusion.
 
 Export a body fragment with `export --out body.tex`. Compile from `tex_dir` (default project root). Use `\input{body.tex}` in the main file. Generated figures and tables reference versioned files in the session. Keep these paths available when compiling. For custom PDF previews, set `template` to a trusted project-relative TeX document containing one `%PAPER_LOOPS_BODY%` marker. A traditional `\bibliography{...}` triggers BibTeX. The default preview uses the article class. Inspect TeX before compiling. For other engines compile the exported fragment in the venue project.
 
