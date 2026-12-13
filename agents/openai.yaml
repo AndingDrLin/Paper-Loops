@@ -1,0 +1,4 @@
+interface:
+  display_name: "Paper Loops"
+  short_description: "Plan experiments, write papers and answer reviews"
+  default_prompt: "Use $paper-loops to plan the argument and tests for my paper."
