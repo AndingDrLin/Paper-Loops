@@ -11,7 +11,7 @@ import re
 import subprocess
 import tempfile
 
-from artwork import render
+import artwork
 import polish
 import document
 from workflow import digest, fields, index_items, local, require, schema, settings, style, worker
@@ -264,8 +264,9 @@ def submit(data, item, key, packet, work):
     require(isinstance(specs, list), "artwork must be a list of recipes")
     require(not specs or data["format"] == "tex", "Artwork recipes require tex format")
     for spec in specs:
-        local(root, spec["csv"])
-        paths.append(spec["csv"])
+        for path in artwork.inputs(spec):
+            local(root, path)
+            paths.append(path)
     claims = []
     if data["mode"] == "writing":
         claims = packet.get("claims", [])
@@ -282,9 +283,9 @@ def submit(data, item, key, packet, work):
     out = work / key / f"v{len(item['history']) + 1}"
     fragments = []
     for spec in specs:
-        frag = render(spec, root, out, root / data["tex_dir"])
+        frag = artwork.render(spec, root, out, root / data["tex_dir"])
         fragments.append(os.path.relpath(frag, root / data["tex_dir"]))
-        outputs = [frag] if spec["kind"] == "table" else [frag, frag.with_suffix(".pdf"), frag.with_suffix(".png")]
+        outputs = artwork.outputs(spec, frag)
         hashes.update(versions(root, (os.path.relpath(p, root) for p in outputs)))
     require(not any(digest(root / p) != h for p, h in hashes.items()), "Inputs changed while rendering")
     draft = dict(body=packet["body"], claims=claims, dependencies=deps, limits=packet["limits"], evidence=evidence,
@@ -345,7 +346,7 @@ def card(key, item):
             for c in d["changes"]:
                 print(f"\n正文  {c['path']} ({c['location']})\n原文  {c['before']}\n拟定  {c['after']}")
             for path in d["hashes"]:
-                if path.endswith((".png", ".tex", ".pdf")):
+                if path.endswith((".png", ".tex", ".pdf", ".drawio", ".pptx")):
                     print("  " + path)
 
 
@@ -385,8 +386,8 @@ def assembled(data, preview=False, selected=None, artwork_only=False):
     for key in keys:
         require(not changed[key], f"{key}: sources changed: {changed[key]}. Run to reopen.")
         if artwork_only or selected and key != selected:
-            if artwork := polish.artwork_tex(drafts[key]):
-                floats.append(artwork)
+            if attachment := polish.artwork_tex(drafts[key]):
+                floats.append(attachment)
         else:
             items[key] = (data["items"][key], drafts[key])
     require(items or floats, "No content available for preview")

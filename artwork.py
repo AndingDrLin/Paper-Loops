@@ -1,4 +1,4 @@
-"""Render one CSV figure or booktabs table. See examples/ for complete recipes."""
+"""Render a CSV figure, booktabs table or editable method illustration."""
 import argparse
 import csv
 import json
@@ -8,9 +8,10 @@ from pathlib import Path
 import re
 
 from table_style import PANEL_BREAK, decorate, rank_legend, tabular
+from palette import COLORS, INK, TONES
+from method import render_method
 
-LINE_MARKERS = (("-", "o"), ("--", "s"), ("-.", "^"), (":", "D"))
-COLORS = ("#4E79A7", "#D96B6E", "#6BAF92", "#9C9BE9", "#D4A76A")
+LINE_MARKERS = (("-", "o"), ("--", "s"), ("-.", "^"), (":", "D"), ("-", "v"), ("--", "P"), ("-.", "X"))
 
 
 def tex(value):
@@ -30,7 +31,7 @@ def number(value):
 
 
 def caption_tex(caption, ranked=False):
-    """New recipes supply three sentences. Preserve existing free-text captions."""
+    """Allow a short takeaway without forcing a redundant conclusion."""
     if isinstance(caption, str):
         parts = re.split(r"(?<=[.!?])\s+", caption.strip(), maxsplit=1)
         if not parts[0]:
@@ -39,10 +40,13 @@ def caption_tex(caption, ranked=False):
         description = parts[1] if len(parts) > 1 else ""
         conclusion = ""
     elif isinstance(caption, dict):
-        keys = ("summary", "description", "conclusion")
-        if not all(isinstance(caption.get(k), str) and caption[k].strip() for k in keys):
-            raise ValueError("A structured caption needs summary, description and conclusion")
-        summary, description, conclusion = (caption[k].strip() for k in keys)
+        if not all(isinstance(caption.get(k), str) and caption[k].strip() for k in ("summary", "description")):
+            raise ValueError("A structured caption needs summary and description")
+        summary, description = caption["summary"].strip(), caption["description"].strip()
+        conclusion = caption.get("conclusion", "")
+        if not isinstance(conclusion, str):
+            raise ValueError("Use text for the optional caption conclusion")
+        conclusion = conclusion.strip()
     else:
         raise ValueError("Expected a text or structured caption")
     parts = [r"\textbf{" + tex(summary) + "}", tex(description)]
@@ -130,27 +134,107 @@ def table_tex(spec, rows):
     return PANEL_BREAK.join(tables)
 
 
-def render(spec, root, out, tex_dir):
-    """Resolve CSV against root, and graphic includes against the TeX compile directory."""
-    name, kind, width = spec["name"], spec["kind"], spec["width"]
-    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]*", name):
-        raise ValueError("Use letters, digits and hyphens in asset names")
-    if kind not in {"line", "scatter", "table"} or width not in {"single", "double"}:
-        raise ValueError("Expected line/scatter/table and single/double")
+def inputs(spec):
+    if spec["kind"] == "method":
+        return [part["path"] for part in spec["parts"] if part["type"] == "image"]
+    return [spec["csv"]]
+
+
+def outputs(spec, fragment):
+    yield fragment
+    if spec["kind"] != "table":
+        yield fragment.with_suffix(".pdf")
+        yield fragment.with_suffix(".png")
+    if spec["kind"] == "method":
+        yield fragment.with_suffix(".drawio")
+        if spec.get("pptx"):
+            yield fragment.with_suffix(".pptx")
+
+
+def read_rows(spec, root):
     with (root / spec["csv"]).open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream)
         fields = reader.fieldnames or []
         required = list(spec.get("where", {}))
-        if kind == "table":
+        if spec["kind"] == "table":
             required.extend(col["key"] for col in spec["columns"])
             required.extend(spec[k] for k in ("panel", "block") if spec.get(k))
         else:
             required.extend(spec[k] for k in ("group", "x", "y"))
+            if ("lower" in spec) != ("upper" in spec):
+                raise ValueError("Supply both lower and upper interval columns")
+            if "lower" in spec:
+                required.extend([spec["lower"], spec["upper"]])
         if set(required) - set(fields) or len(fields) != len(set(fields)):
             raise ValueError(f"Missing or duplicate CSV headers. Available: {fields}")
         rows = [row for row in reader if all(row[k] == v for k, v in spec.get("where", {}).items())]
     if not rows or any(None in row or None in row.values() for row in rows):
-        raise ValueError(f"{name}: empty selection or ragged CSV rows")
+        raise ValueError(f"{spec['name']}: empty selection or ragged CSV rows")
+    return rows
+
+
+def plot(spec, rows, out):
+    from matplotlib.figure import Figure
+    from matplotlib.ticker import MaxNLocator
+
+    groups = {}
+    interval = "lower" in spec
+    keys = ["x", "y", "lower", "upper"] if interval else ["x", "y"]
+    for row in rows:
+        group = row[spec["group"]]
+        values = tuple(number(row[spec[k]]) for k in keys)
+        if not group.strip() or math.isnan(values[0]):
+            raise ValueError("Each measurement needs a group and x coordinate")
+        if interval:
+            _, y, low, high = values
+            if not (low <= y <= high or all(math.isnan(v) for v in (low, y, high))):
+                raise ValueError(f"{group}: interval must bracket the estimate or all three must be missing")
+        groups.setdefault(group, []).append(values)
+    order = spec.get("series_order", sorted(groups))
+    if not isinstance(order, list) or len(set(order)) != len(order) or not set(groups).issubset(order):
+        raise ValueError("series_order must list every plotted group once")
+    inches = spec.get("inches", 3.5 if spec["width"] == "single" else 7.16)
+    fig = Figure(figsize=(inches, spec.get("height", 2.55)), layout="constrained")
+    ax = fig.subplots()
+    for index, group in enumerate(order):
+        if group not in groups:
+            continue
+        x, y, *bounds = zip(*sorted(groups[group]))
+        if not any(math.isfinite(v) for v in y):
+            raise ValueError(f"{group}: all y values are missing")
+        line, marker = LINE_MARKERS[index % len(LINE_MARKERS)]
+        if spec["kind"] == "line" and len(set(x)) != len(x):
+            raise ValueError(f"{group}: repeated x values. Select one condition or aggregate first.")
+        color = COLORS[index % len(COLORS)]
+        ax.plot(x, y, linestyle=line if spec["kind"] == "line" else "none", marker=marker, lw=1.5,
+                color=color, markersize=5, markeredgecolor="white", markeredgewidth=0.6, label=group)
+        if interval:
+            low, high = bounds
+            ax.vlines(x, low, high, color=color, lw=1)
+            ax.plot(x, low, "_", color=color)
+            ax.plot(x, high, "_", color=color)
+    if all(point[0].is_integer() for points in groups.values() for point in points):
+        ax.xaxis.set_major_locator(MaxNLocator(nbins=6, integer=True))
+    ax.set_xlabel(spec["xlabel"], fontsize=9, color=INK)
+    ax.set_ylabel(spec["ylabel"], fontsize=9, color=INK)
+    ax.tick_params(labelsize=8, colors=INK, length=3)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.spines[["left", "bottom"]].set_color(TONES["muted"])
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", color=TONES["pale"], lw=0.7)
+    ax.legend(frameon=False, fontsize=8, labelcolor=INK)
+    fig.savefig(out / (spec["name"] + ".pdf"))
+    fig.savefig(out / (spec["name"] + ".png"))
+
+
+def render(spec, root, out, tex_dir):
+    """Resolve inputs against root, and graphic includes against the TeX compile directory."""
+    name, kind, width = spec["name"], spec["kind"], spec["width"]
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]*", name):
+        raise ValueError("Use letters, digits and hyphens in asset names")
+    if kind not in {"line", "scatter", "table", "method"} or width not in {"single", "double"}:
+        raise ValueError("Expected line/scatter/table/method and single/double")
+    rows = [] if kind == "method" else read_rows(spec, root)
     out.mkdir(parents=True, exist_ok=True)
     env = ("table" if kind == "table" else "figure") + ("*" if width == "double" else "")
     label = ("tab:" if kind == "table" else "fig:") + name
@@ -161,35 +245,15 @@ def render(spec, root, out, tex_dir):
     if kind == "table":
         lines += heading + [r"\footnotesize", table]
     else:
-        import matplotlib
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
-        plt.rcParams.update({"font.family": "serif", "font.size": 9, "legend.fontsize": 8.5,
-                             "pdf.fonttype": 42, "savefig.dpi": 300})
-        inches = spec.get("inches", 3.5 if width == "single" else 7.16)
-        fig, ax = plt.subplots(figsize=(inches, spec.get("height", 2.55)), layout="constrained")
-        groups = {}
-        for row in rows:
-            groups.setdefault(row[spec["group"]], []).append((number(row[spec["x"]]), number(row[spec["y"]])))
         try:
-            for index, (group, points) in enumerate(groups.items()):
-                if any(math.isnan(x) for x, y in points):
-                    raise ValueError(f"{group}: missing x coordinate")
-                if not any(math.isfinite(y) for x, y in points):
-                    raise ValueError(f"{group}: all y values are missing")
-                if kind == "line" and len(set(x for x, y in points)) != len(points):
-                    raise ValueError(f"{group}: repeated x values. Select one condition or aggregate first.")
-                x, y = zip(*sorted(points))
-                line, marker = LINE_MARKERS[index % len(LINE_MARKERS)]
-                ax.plot(x, y, linestyle=line if kind == "line" else "none", marker=marker,
-                        color=COLORS[index % len(COLORS)], markersize=4, label=group)
-            ax.set(xlabel=spec["xlabel"], ylabel=spec["ylabel"])
-            ax.spines[["top", "right"]].set_visible(False)
-            ax.legend(frameon=False)
-            fig.savefig(out / (name + ".pdf"))
-            fig.savefig(out / (name + ".png"))
-        finally:
-            plt.close(fig)
+            import matplotlib
+        except ImportError as error:
+            raise ValueError("Install matplotlib>=3.6 to render figures") from error
+        with matplotlib.rc_context({"pdf.fonttype": 42, "savefig.dpi": 300}):
+            if kind == "method":
+                render_method(spec, root.resolve(), out)
+            else:
+                plot(spec, rows, out)
         pdf = os.path.relpath(out / (name + ".pdf"), tex_dir)
         lines += [r"\includegraphics[width=\linewidth]{\detokenize{" + pdf + "}}"] + heading
     lines += [r"\end{" + env + "}", ""]
@@ -201,9 +265,17 @@ def render(spec, root, out, tex_dir):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("spec", type=Path)
-    parser.add_argument("--root", type=Path, help="CSV base (default: recipe directory)")
+    parser.add_argument("--root", type=Path, help="Input base (default: recipe directory)")
+    parser.add_argument("--pptx", action="store_true", help="Also export native PowerPoint objects for a method")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--tex-dir", type=Path, help="Directory where LaTeX runs (default: output)")
     args = parser.parse_args()
-    print(render(json.loads(args.spec.read_text()), args.root or args.spec.parent,
-                 args.out, args.tex_dir or args.out))
+    try:
+        recipe = json.loads(args.spec.read_text())
+        if args.pptx:
+            if recipe["kind"] != "method":
+                parser.error("--pptx requires a method illustration")
+            recipe["pptx"] = True
+        print(render(recipe, args.root or args.spec.parent, args.out, args.tex_dir or args.out))
+    except (KeyError, OSError, TypeError, ValueError, ImportError) as exc:
+        parser.error(str(exc))

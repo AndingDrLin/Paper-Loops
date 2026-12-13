@@ -3,12 +3,11 @@
   "where": {"budget": "2"},
   "columns": [
     {"key": "method", "label": "Method"},
-    {"key": "error", "label": "Error (a.u.)", "digits": 2, "direction": "down"},
+    {"key": "error", "label": "Error rate", "digits": 2, "direction": "down"},
     {"key": "time", "label": "Time (s)", "digits": 1, "direction": "down"}
   ],
   "caption": {
-    "summary": "The two-step comparison has partial coverage.",
-    "description": "A dash denotes missing error data. Bold marks the lower runtime.",
-    "conclusion": "Variant B takes less time at this budget."
+    "summary": "B runs faster at two steps.",
+    "description": "Bold marks the shorter runtime. A dash marks the missing error rate."
   }
 }

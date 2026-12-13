@@ -1,0 +1,61 @@
+{
+  "name": "neighbor-mean", "kind": "method", "width": "double", "height": 177,
+  "caption": {
+    "summary": "One update by neighborhood averaging.",
+    "description": "Row 5 selects nodes 2, 4, 6 and 8. Their mean in the two-dimensional feature space gives the updated value for node 5."
+  },
+  "parts": [
+    {"type":"text", "at":[81,11], "width":155, "size":10, "bold":true, "text":"(a) Local neighborhood"},
+    {"type":"text", "at":[257,11], "width":160, "size":10, "bold":true, "text":"(b) Adjacency matrix"},
+    {"type":"text", "at":[433,11], "width":157, "size":10, "bold":true, "text":"(c) Feature update"},
+
+    {"type":"path", "points":[[171,26],[171,173]], "color":"pale"},
+    {"type":"path", "points":[[345,26],[345,173]], "color":"pale"},
+
+    {"type":"path", "points":[[23,55],[77,36],[130,50],[141,91],[120,132],[66,139],[14,119],[28,88],[23,55]], "color":"light"},
+    {"type":"path", "points":[[28,88],[77,36],[141,91],[66,139],[28,88]], "color":"light"},
+    {"type":"path", "points":[[28,88],[84,81],[141,91]], "color":"blue", "weight":1.9},
+    {"type":"path", "points":[[77,36],[84,81],[66,139]], "color":"blue", "weight":1.9},
+    {"type":"points", "points":[[23,55],[130,50],[14,119],[120,132]], "color":"pale", "radius":8},
+    {"type":"points", "points":[[77,36],[28,88],[141,91],[66,139]], "color":"blue", "radius":9},
+    {"type":"points", "points":[[84,81]], "color":"paper", "radius":13},
+    {"type":"points", "points":[[84,81]], "color":"orange", "radius":10},
+    {"type":"text", "text":"1", "at":[23,55], "width":12},
+    {"type":"text", "text":"2", "at":[77,36], "width":12, "color":"paper", "bold":true},
+    {"type":"text", "text":"3", "at":[130,50], "width":12},
+    {"type":"text", "text":"4", "at":[28,88], "width":12, "color":"paper", "bold":true},
+    {"type":"text", "text":"5", "at":[84,81], "width":12, "color":"paper", "bold":true},
+    {"type":"text", "text":"6", "at":[141,91], "width":12, "color":"paper", "bold":true},
+    {"type":"text", "text":"7", "at":[14,119], "width":12},
+    {"type":"text", "text":"8", "at":[66,139], "width":12, "color":"paper", "bold":true},
+    {"type":"text", "text":"9", "at":[120,132], "width":12},
+    {"type":"text", "at":[81,165], "width":158, "color":"muted", "text":"Four neighbors of node 5"},
+
+    {"type":"matrix", "at":[206,39], "cell":12, "gap":1.25,
+     "colors":{"0":"pale","1":"light","2":"blue"},
+     "rows":["010100000","101111000","010001000","110010110","020202020","011010011","000100010","000111101","000001010"]},
+    {"type":"text", "text":"2", "at":[223.4,30], "width":12, "color":"blue", "bold":true},
+    {"type":"text", "text":"4", "at":[247.4,30], "width":12, "color":"blue", "bold":true},
+    {"type":"text", "text":"6", "at":[271.4,30], "width":12, "color":"blue", "bold":true},
+    {"type":"text", "text":"8", "at":[295.4,30], "width":12, "color":"blue", "bold":true},
+    {"type":"text", "text":"5", "at":[194,92.4], "width":12, "color":"orange", "bold":true},
+    {"type":"path", "points":[[202,86],[316.75,86],[316.75,98.75],[202,98.75],[202,86]], "color":"orange", "weight":1.25},
+    {"type":"text", "at":[257,165], "width":155, "color":"muted", "text":"Active entries in row 5"},
+
+    {"type":"path", "points":[[369,33],[369,143],[502,143]], "color":"muted"},
+    {"type":"path", "points":[[369,88],[494,88]], "color":"pale"},
+    {"type":"path", "points":[[432,143],[432,38]], "color":"pale"},
+    {"type":"path", "points":[[382,70],[452,47],[487,104],[407,131],[382,70]], "color":"light"},
+    {"type":"path", "points":[[382,70],[432,88],[487,104]], "color":"blue"},
+    {"type":"path", "points":[[452,47],[432,88],[407,131]], "color":"blue"},
+    {"type":"points", "points":[[382,70],[452,47],[487,104],[407,131]], "color":"blue", "radius":4},
+    {"type":"text", "text":"2", "at":[382,59], "width":14, "color":"blue", "bold":true},
+    {"type":"text", "text":"4", "at":[452,36], "width":14, "color":"blue", "bold":true},
+    {"type":"text", "text":"6", "at":[498,104], "width":14, "color":"blue", "bold":true},
+    {"type":"text", "text":"8", "at":[395,131], "width":14, "color":"blue", "bold":true},
+    {"type":"points", "points":[[432,88]], "radius":8, "color":"paper"},
+    {"type":"points", "points":[[432,88]], "radius":5, "color":"orange"},
+    {"type":"text", "at":[416,69], "width":39, "text":"Mean", "bold":true, "color":"orange"},
+    {"type":"text", "at":[432,165], "width":157, "color":"muted", "text":"Equal weights in feature space"}
+  ]
+}

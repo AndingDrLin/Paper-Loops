@@ -1,8 +1,9 @@
 """Booktabs layout and within-panel ranking for response and manuscript tables."""
 from decimal import Decimal
 import re
+from palette import COLORS, tint
 
-RANK_COLORS = ("FFA8A8", "FFD2A6", "FFF2A6")
+RANK_COLORS = tuple(tint(COLORS[0], amount) for amount in (0.32, 0.19, 0.08))
 PANEL_BREAK = "\n" + r"\par\vspace{1em}" + "\n"
 
 
